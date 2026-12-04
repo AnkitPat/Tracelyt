@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: {{NAMESPACE}}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: tracelyt/frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - secretRef:
+                name: instance
+          env:
+            - name: TRACELYT_API_URL
+              value: http://backend:4000
+            - name: NEXT_PUBLIC_API_URL
+              value: https://{{DOMAIN}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: {{NAMESPACE}}
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 3000
+      targetPort: 3000

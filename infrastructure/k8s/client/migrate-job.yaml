@@ -1,0 +1,18 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate-seed
+  namespace: {{NAMESPACE}}
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: tracelyt/backend:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "node dist/migrate.js && node dist/seed.js"]
+          envFrom:
+            - secretRef:
+                name: instance
