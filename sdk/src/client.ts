@@ -1,6 +1,7 @@
 import {
   MAX_ERROR_MESSAGE_LENGTH,
   type ApiEvent,
+  type EventSource,
   type OperationType,
 } from './contract'
 
@@ -8,6 +9,7 @@ export interface TracelytOptions {
   endpoint: string
   apiKey: string
   serviceName: string
+  source?: EventSource
   flushIntervalMs?: number
   flushSize?: number
   fetchImpl?: typeof fetch
@@ -24,12 +26,15 @@ export interface ApiEventInput {
   errorMessage?: string
   traceId?: string
   spanId?: string
+  source?: EventSource
+  responseBytes?: number
 }
 
 export class TracelytClient {
   private readonly endpoint: string
   private readonly apiKey: string
   private readonly serviceName: string
+  private readonly source: EventSource
   private readonly flushSize: number
   private readonly fetchImpl: typeof fetch
   private buffer: ApiEvent[] = []
@@ -40,6 +45,7 @@ export class TracelytClient {
     this.endpoint = options.endpoint.replace(/\/$/, '')
     this.apiKey = options.apiKey
     this.serviceName = options.serviceName
+    this.source = options.source ?? 'apollo-client'
     this.flushSize = options.flushSize ?? 20
     this.fetchImpl = options.fetchImpl ?? fetch
     const intervalMs = options.flushIntervalMs ?? 5000
@@ -64,12 +70,16 @@ export class TracelytClient {
       httpStatus: input.httpStatus,
       graphqlErrorCount: input.graphqlErrorCount,
       networkError: input.networkError,
+      source: input.source ?? this.source,
     }
     if (input.errorMessage) {
       event.errorMessage = input.errorMessage.slice(0, MAX_ERROR_MESSAGE_LENGTH)
     }
     if (input.traceId) event.traceId = input.traceId
     if (input.spanId) event.spanId = input.spanId
+    if (typeof input.responseBytes === 'number' && Number.isFinite(input.responseBytes) && input.responseBytes >= 0) {
+      event.responseBytes = input.responseBytes
+    }
     this.buffer.push(event)
     if (this.buffer.length >= this.flushSize) {
       void this.flush()

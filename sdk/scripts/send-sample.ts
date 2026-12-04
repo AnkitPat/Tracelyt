@@ -16,43 +16,89 @@ function loadEnv(file: string) {
 
 loadEnv(path.join(__dirname, '../../frontend/.env.local'))
 
-async function main() {
+async function send(serviceName: string, records: Array<Parameters<TracelytClient['record']>[0]>) {
   const apiKey = process.env.TRACELYT_API_KEY
   if (!apiKey) {
     throw new Error('TRACELYT_API_KEY is missing. Run pnpm seed from the repository root.')
   }
-
   const client = new TracelytClient({
     endpoint: process.env.TRACELYT_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
     apiKey,
-    serviceName: 'eurocampings-graphql',
+    serviceName,
     flushIntervalMs: 0,
     flushSize: 20,
   })
-
-  const samples: Array<[string, number, number]> = [
-    ['SearchCampsites', 2800, 1],
-    ['SearchCampsites', 420, 0],
-    ['SearchCampsites', 350, 0],
-    ['GetCampingDetails', 1200, 0],
-    ['GetNavigation', 120, 0],
-  ]
-
-  for (const [operationName, durationMs, graphqlErrorCount] of samples) {
-    client.record({
-      operationName,
-      operationType: 'query',
-      durationMs,
-      httpStatus: 200,
-      graphqlErrorCount,
-      networkError: false,
-      errorMessage: graphqlErrorCount > 0 ? 'Availability timeout' : undefined,
-    })
+  for (const record of records) {
+    client.record(record)
   }
-
   await client.flush()
   client.stop()
-  console.log(`Sent ${samples.length} API events to ${process.env.TRACELYT_API_URL || 'http://localhost:4000'}`)
+  return records.length
+}
+
+async function main() {
+  const graphql = await send('eurocampings-graphql', [
+    {
+      operationName: 'SearchCampsites',
+      operationType: 'query',
+      durationMs: 2800,
+      httpStatus: 200,
+      graphqlErrorCount: 1,
+      networkError: false,
+      errorMessage: 'Availability timeout',
+    },
+    {
+      operationName: 'SearchCampsites',
+      operationType: 'query',
+      durationMs: 420,
+      httpStatus: 200,
+      graphqlErrorCount: 0,
+      networkError: false,
+    },
+    {
+      operationName: 'SearchCampsites',
+      operationType: 'query',
+      durationMs: 350,
+      httpStatus: 200,
+      graphqlErrorCount: 0,
+      networkError: false,
+    },
+    {
+      operationName: 'GetCampingDetails',
+      operationType: 'query',
+      durationMs: 1200,
+      httpStatus: 200,
+      graphqlErrorCount: 0,
+      networkError: false,
+    },
+    {
+      operationName: 'GetNavigation',
+      operationType: 'query',
+      durationMs: 120,
+      httpStatus: 200,
+      graphqlErrorCount: 0,
+      networkError: false,
+    },
+    {
+      operationName: 'GetNavigation',
+      operationType: 'mutation',
+      durationMs: 1200,
+      httpStatus: 200,
+      graphqlErrorCount: 0,
+      networkError: true,
+    },
+  ])
+  const availability = await send('availability-service', [
+    {
+      operationName: 'GetAvailability',
+      operationType: 'query',
+      durationMs: 800,
+      httpStatus: 200,
+      graphqlErrorCount: 0,
+      networkError: false,
+    },
+  ])
+  console.log(`Sent ${graphql + availability} API events to ${process.env.TRACELYT_API_URL || 'http://localhost:4000'}`)
 }
 
 main().catch((error) => {

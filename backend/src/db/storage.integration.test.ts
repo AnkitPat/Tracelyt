@@ -76,7 +76,10 @@ describe('ClickHouse and Postgres storage', () => {
     const app = buildApp({
       findActiveKey: (key) => pgClient.findActiveKey(key),
       insertEvents: (events) => clickhouseClient.insertEvents(events),
-      queryMetrics: (scope) => clickhouseClient.queryMetrics(scope),
+      queryMetrics: (scope, query) => clickhouseClient.queryMetrics(scope, query),
+      queryOperationEvents: (scope, operationName, query) =>
+        clickhouseClient.queryOperationEvents(scope, operationName, query),
+      queryServices: (scope, query) => clickhouseClient.queryServices(scope, query),
     })
     const rejected = await app.inject({
       method: 'POST',

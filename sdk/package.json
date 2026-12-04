@@ -12,24 +12,33 @@
     "./apollo": {
       "types": "./dist/apollo.d.ts",
       "default": "./dist/apollo.js"
+    },
+    "./node-http": {
+      "types": "./dist/node-http.d.ts",
+      "default": "./dist/node-http.js"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepare": "tsc -p tsconfig.json",
-    "test": "node --import tsx --test src/client.test.ts src/apollo.test.ts",
+    "test": "node --import tsx --test src/client.test.ts src/apollo.test.ts src/node-http.test.ts",
     "sample": "tsx scripts/send-sample.ts"
   },
   "peerDependencies": {
-    "@apollo/client": "^3.11.0"
+    "@apollo/client": "^3.11.0",
+    "fastify": "^5.0.0"
   },
   "peerDependenciesMeta": {
     "@apollo/client": {
+      "optional": true
+    },
+    "fastify": {
       "optional": true
     }
   },
   "devDependencies": {
     "@apollo/client": "^3.13.8",
+    "fastify": "^5.12.8",
     "@types/node": "^20.19.43",
     "graphql": "^16.11.0",
     "tsx": "^4.23.15",

@@ -1,12 +1,15 @@
 import {
+  EVENT_SOURCES,
   MAX_BATCH_SIZE,
   MAX_ERROR_MESSAGE_LENGTH,
   OPERATION_TYPES,
   type ApiEvent,
+  type EventSource,
   type OperationType,
 } from '@tracelyt/sdk'
 
 const OPERATION_TYPE_SET = new Set<string>(OPERATION_TYPES)
+const EVENT_SOURCE_SET = new Set<string>(EVENT_SOURCES)
 
 export type BatchValidation =
   | { ok: true; events: ApiEvent[] }
@@ -98,6 +101,22 @@ function validateEvent(input: unknown): { ok: true; event: ApiEvent } | { ok: fa
   const spanId = optionalString(record.spanId, 'spanId', 128)
   if (!spanId.ok) return spanId
 
+  let source: EventSource = 'apollo-client'
+  if (record.source !== undefined && record.source !== null && record.source !== '') {
+    if (typeof record.source !== 'string' || !EVENT_SOURCE_SET.has(record.source)) {
+      return { ok: false, message: 'source must be apollo-client or http-server' }
+    }
+    source = record.source as EventSource
+  }
+
+  let responseBytes: number | undefined
+  if (record.responseBytes !== undefined && record.responseBytes !== null) {
+    if (typeof record.responseBytes !== 'number' || !Number.isInteger(record.responseBytes) || record.responseBytes < 0) {
+      return { ok: false, message: 'responseBytes must be a non-negative integer' }
+    }
+    responseBytes = record.responseBytes
+  }
+
   const event: ApiEvent = {
     timestamp: new Date(parsedTime).toISOString(),
     serviceName: serviceName.value,
@@ -107,10 +126,12 @@ function validateEvent(input: unknown): { ok: true; event: ApiEvent } | { ok: fa
     httpStatus,
     graphqlErrorCount,
     networkError,
+    source,
   }
   if (errorMessage) event.errorMessage = errorMessage
   if (traceId.value) event.traceId = traceId.value
   if (spanId.value) event.spanId = spanId.value
+  if (responseBytes !== undefined) event.responseBytes = responseBytes
   return { ok: true, event }
 }
 

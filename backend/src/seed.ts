@@ -19,6 +19,15 @@ function upsertEnv(file: string, values: Record<string, string>) {
 async function seed() {
   await migrate()
   const result = await pgClient.seedDevProject()
+  const ownerEmail = process.env.INSTANCE_OWNER_EMAIL || 'owner@localhost'
+  const ownerPassword = process.env.INSTANCE_OWNER_PASSWORD || 'devpassword'
+  await pgClient.seedOwner({
+    organizationId: result.organizationId,
+    email: ownerEmail,
+    name: process.env.INSTANCE_ORG_NAME || 'Owner',
+    password: ownerPassword,
+  })
+  console.log(`Instance owner: ${ownerEmail} (default password only for local seed)`)
   const frontendEnv = path.join(process.cwd(), '..', 'frontend', '.env.local')
   const shared = {
     TRACELYT_API_URL: 'http://localhost:4000',
@@ -27,16 +36,22 @@ async function seed() {
     NEXT_PUBLIC_PROJECT_ID: result.projectId,
   }
 
+  const skipFrontendEnv = process.env.TRACELYT_SKIP_FRONTEND_ENV === '1'
   if (result.apiKey) {
-    upsertEnv(frontendEnv, { ...shared, TRACELYT_API_KEY: result.apiKey })
+    if (!skipFrontendEnv) {
+      upsertEnv(frontendEnv, { ...shared, TRACELYT_API_KEY: result.apiKey })
+      console.log(`Saved to ${frontendEnv}`)
+    }
     console.log('Dev API key (shown once):')
     console.log(result.apiKey)
     console.log(`Project id: ${result.projectId}`)
-    console.log(`Saved to ${frontendEnv}`)
   } else {
     console.log(`Dev project already exists: ${result.projectId}`)
     console.log('The raw API key was printed on the first seed and is stored only as a hash.')
-    if (!existsSync(frontendEnv) || !readFileSync(frontendEnv, 'utf8').includes('TRACELYT_API_KEY=')) {
+    if (
+      !skipFrontendEnv &&
+      (!existsSync(frontendEnv) || !readFileSync(frontendEnv, 'utf8').includes('TRACELYT_API_KEY='))
+    ) {
       console.log('frontend/.env.local has no key. Revoke the old key in Postgres and run seed again to issue a new one.')
     }
   }
