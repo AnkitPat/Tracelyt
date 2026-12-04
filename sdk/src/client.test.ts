@@ -44,6 +44,7 @@ describe('TracelytClient', () => {
     const payload = JSON.parse(bodies[0]) as { events: Array<Record<string, unknown>> }
     assert.equal(payload.events.length, 2)
     assert.equal(payload.events[0].serviceName, 'eurocampings-graphql')
+    assert.equal(payload.events[0].source, 'apollo-client')
     assert.equal(payload.events[1].operationName, 'GetNavigation')
     assert.equal(JSON.stringify(payload).includes('variables'), false)
     client.stop()

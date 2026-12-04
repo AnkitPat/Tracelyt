@@ -43,6 +43,7 @@ describe('validateBatch', () => {
       errorMessage: 'ok',
       traceId: 'abc',
       spanId: 'def',
+      source: 'apollo-client',
     })
   })
 
@@ -69,6 +70,16 @@ describe('validateBatch', () => {
     assert.equal(result.ok, false)
     if (result.ok) return
     assert.equal(result.index, -1)
+  })
+
+  it('accepts http-server source and responseBytes', () => {
+    const result = validateBatch({
+      events: [event({ source: 'http-server', responseBytes: 2048 })],
+    })
+    assert.equal(result.ok, true)
+    if (!result.ok) return
+    assert.equal(result.events[0].source, 'http-server')
+    assert.equal(result.events[0].responseBytes, 2048)
   })
 
   it('rejects a negative duration', () => {

@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS api_events (
   network_error UInt8,
   error_message String,
   trace_id String,
-  span_id String
+  span_id String,
+  source LowCardinality(String) DEFAULT 'apollo-client',
+  response_bytes UInt64 DEFAULT 0
 )
 ENGINE = MergeTree
 PARTITION BY toYYYYMMDD(timestamp)
