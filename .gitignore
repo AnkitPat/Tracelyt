@@ -11,6 +11,9 @@ build/
 dist/
 *.tsbuildinfo
 
+# Local per-client run state (API keys)
+var/
+
 # Environment variables
 .env
 .env.local
