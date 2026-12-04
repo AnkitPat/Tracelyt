@@ -4,11 +4,17 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "pnpm --filter @tracelyt/sdk test && pnpm --filter tracelyt-backend test",
-    "migrate": "pnpm --filter tracelyt-backend migrate",
+    "test": "pnpm --filter @tracelyt/sdk test && pnpm --filter tracelyt-backend test && pnpm --filter tracelyt-hq test",
+    "migrate": "pnpm --filter tracelyt-backend migrate && pnpm --filter tracelyt-hq migrate",
     "seed": "pnpm --filter tracelyt-backend seed",
+    "start": "node scripts/stack.mjs owner",
+    "dev:owner": "node scripts/stack.mjs owner",
+    "client": "node scripts/stack.mjs client",
+    "sample": "node scripts/stack.mjs sample",
     "dev:backend": "pnpm --filter tracelyt-backend dev",
-    "dev:frontend": "pnpm --filter tracelyt-frontend dev"
+    "dev:frontend": "pnpm --filter tracelyt-frontend dev",
+    "dev:hq": "pnpm --filter tracelyt-hq dev",
+    "dev:hq-web": "pnpm --filter tracelyt-hq-web dev"
   },
   "private": true,
   "keywords": [],

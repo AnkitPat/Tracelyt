@@ -2,3 +2,5 @@ packages:
   - backend
   - frontend
   - sdk
+  - hq
+  - hq/web

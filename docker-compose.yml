@@ -8,7 +8,8 @@ services:
       POSTGRES_DB: tracelyt
       TZ: UTC
     ports:
-      - "5432:5432"
+      # Host 5433 avoids clashing with other local Postgres (e.g. acsi-dev-pgsql on 5432).
+      - "${TRACELYT_POSTGRES_PORT:-5433}:5432"
     volumes:
       - tracelyt-postgres:/var/lib/postgresql/data
     healthcheck:
